@@ -7,7 +7,7 @@
 .first-in{position:relative;z-index:2;width:100%;display:flex;justify-content:space-between;align-items:flex-end;padding:0 var(--pad) var(--pad)}
 .first h1{margin-bottom:3rem}
 .first h1 .w{display:block;overflow:hidden;padding:.05em .08em .16em;margin:-.05em -.08em -.16em}.first h1 .w>span{display:block}
-.first .dl{max-width:35rem}
+.first .dl{max-width:40rem}
 .first-r{width:24rem;flex:none}
 .deck{position:relative;height:26.8rem;background:rgba(24,21,19,.6);overflow:hidden;perspective:1000px}
 .deck a{position:absolute;inset:0;padding:2rem;display:flex;flex-direction:column;justify-content:space-between;visibility:hidden;backface-visibility:hidden}

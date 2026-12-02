@@ -1,4 +1,4 @@
-html.js:not(.done) body{overflow:hidden}
+@media(hover:none){html.js:not(.done) body{overflow:hidden}}
 
 /* property panel, shortlist */
 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--mist)}

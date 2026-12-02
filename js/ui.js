@@ -85,6 +85,7 @@
       .add(() => ready.ok(), 1.05);
   }
   function load() {
+    if (lenis) { lenis.stop(); ready.p.then(() => { if (!locks.size) lenis.start(); }); }
     const quick = html.classList.contains('quick');
     const bar = $('#ld .br i'), pct = $('#ld .br span'); const st = { v: 0 };
     const set = v => gsap.to(st, { v, duration: 0.8, ease: 'power2.out', overwrite: true, onUpdate() { if (bar) { bar.style.transform = `scaleX(${st.v})`; pct.textContent = Math.round(st.v * 100) + '%'; } } });
@@ -135,7 +136,7 @@
 
   /* ---------- scroll lock + panels ---------- */
   const locks = new Set();
-  function lock(k, on) { locks[on ? 'add' : 'delete'](k); const l = locks.size > 0; if (lenis) lenis[l ? 'stop' : 'start'](); document.body.style.overflow = l ? 'hidden' : ''; }
+  function lock(k, on) { locks[on ? 'add' : 'delete'](k); const l = locks.size > 0; if (lenis) lenis[l ? 'stop' : 'start'](); else document.body.style.overflow = l ? 'hidden' : ''; } // Lenis stops the page without hiding the scrollbar, so nothing shifts sideways
   const top = $('.shade.top'); let stack = [];
   function openPanel(id) {
     const p = $('#' + id); if (!p || stack.includes(p)) return p; p.dataset.back = ''; p._from = document.activeElement;
