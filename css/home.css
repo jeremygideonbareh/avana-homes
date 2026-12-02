@@ -127,3 +127,4 @@
   .news .mob{display:flex;justify-content:center}
   .cta{min-height:86svh}.cta .dl{margin:2rem 0 2.8rem;max-width:31rem}
 }
+@media(min-width:620px) and (max-width:900px){.ni{grid-template-columns:1fr 1fr;gap:2.4rem}.ni h3{margin-top:.8rem}.para{height:44rem}}

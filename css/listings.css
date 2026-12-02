@@ -67,3 +67,4 @@ body:has(.hd.solid:not(.up-away)) .bar{top:var(--head)}
   .rk{grid-template-columns:24px 76px 1fr;gap:12px;align-items:start;padding:16px 0}.rk .pc-h{display:none}.rk-t{flex-direction:column;gap:2px}.rk-n{font-size:20px}.rk-b{margin:8px 0}
   .tip{grid-template-columns:1fr;margin:8rem var(--pad)}.tip>div,.tip>div+div{padding:2.4rem 0;border-left:0}.tip>div+div{border-top:1px solid var(--grey)}
 }
+@media(min-width:620px) and (max-width:900px){.grid{grid-template-columns:1fr 1fr;gap:3.2rem 1.6rem}.pc-n{min-height:3em}.hs{grid-template-columns:1fr 1fr}}
