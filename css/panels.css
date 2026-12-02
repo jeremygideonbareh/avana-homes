@@ -12,7 +12,7 @@
 .calc{border-top:1px solid var(--grey);padding:20px 0 4px}.calc-o{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
 .calc input{width:100%;height:44px;accent-color:var(--deep);cursor:pointer}
 .lk{border-top:1px solid var(--grey);margin:18px 0 20px}.lk>*{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border-bottom:1px solid var(--grey);font-size:max(15px,1.6rem);text-align:left}
-.hb{flex:0 0 auto!important;min-width:56px;padding:0}.hb .ico{width:20px;height:20px}
+.hb{flex:0 0 auto!important;width:max(48px,5.2rem);min-width:0;padding:0}.hb .ico{width:20px;height:20px}
 [data-save].on .ico{fill:var(--deep);stroke:var(--deep)}.cmp .x[data-save].on .ico{fill:none;stroke:currentColor}
 .cmp-i{display:grid;grid-template-columns:110px 1fr 44px;gap:16px;padding:18px 0;border-bottom:1px solid var(--grey);align-items:start}.cmp-i:first-child{padding-top:0}
 .cmp-im img{width:110px;height:110px;object-fit:cover}.cmp h3{font-size:max(15px,1.8rem);margin-bottom:10px;line-height:1.3}

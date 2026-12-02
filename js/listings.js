@@ -6,7 +6,7 @@ window.pageInit = function () {
   const BUDGETS = [[0, 'Any budget'], [2000000, 'Up to ₹20 lakh'], [3000000, 'Up to ₹30 lakh'], [5000000, 'Up to ₹50 lakh'], [10000000, 'Up to ₹1 Cr'], [30000000, 'Up to ₹3 Cr'], [100000000, 'Up to ₹10 Cr']];
   const SIZES = [['', 'Any size'], ['s', 'Under 3,000 sq ft'], ['m', '3,000 to 6,000 sq ft'], ['l', '6,000 to 25,000 sq ft'], ['x', '1 acre and above']];
   const SORTS = [['views', 'Most watched'], ['new', 'Newest first'], ['price', 'Lowest total price'], ['rate', 'Lowest rate per sq ft'], ['size', 'Largest first']];
-  const FLAGS = { plots: 'Available in plots', road: 'On a main road', nego: 'Price negotiable', urgent: 'Urgent sale' };
+  const FLAGS = { ns: 'New Shillong', plots: 'Available in plots', road: 'On a main road', nego: 'Price negotiable', urgent: 'Urgent sale' };
 
   const def = () => ({ q: '', area: [], near: [], type: '', budget: 0, size: '', flag: [], sort: 'views', view: 'grid' });
   let S = def();
@@ -22,16 +22,25 @@ window.pageInit = function () {
   }
 
   const norm = s => s.toLowerCase().replace(/[’']/g, '').normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ');
-  const hay = p => norm([p.title, p.place, p.areaName, p.nearText, p.near.map(n => A.NEAR[n]).join(' '), p.type === 'house' ? 'house home' : 'plot land ' + (p.type === 'acreage' ? 'acreage acre' : ''), p.road ? 'main road' : '', p.urgent ? 'urgent' : '', 'shillong'].join(' '));
+  const hay = p => norm([p.title, p.place, p.areaName, p.ns ? 'new shillong' : '', p.nearText, p.near.map(n => A.NEAR[n]).join(' '), p.near.includes('school') ? 'bdw international school' : '', p.near.includes('airport') ? 'shillong airport' : '', p.type === 'house' ? 'house home building' : 'plot land jaka site ' + (p.type === 'acreage' ? 'acreage' : ''), A.sizeText(p).replace(/,/g, ''), p.sizeText || '', p.road ? 'main road highway' : '', p.urgent ? 'urgent' : '', p.nego ? 'negotiable' : '', 'shillong'].join(' '));
+  const STOP = ['in', 'at', 'near', 'the', 'for', 'sale', 'of', 'a', 'to', 'buy', 's', 'under', 'below', 'upto', 'up', 'within', 'budget', 'rs', 'price', 'ban', 'die', 'ha', 'ka', 'property', 'properties'];
+  const MIN = { s: 2000, m: 3000, l: 6000, x: 43560 }; // smallest plot in each size band
+  const least = p => (p.plots ? p.rate * Math.min(p.size, S.size ? MIN[S.size] : 2500) : p.cost); // the least you would spend on it
+  function asked() { // "land under 30 lakh in laitkor" is read as words plus a budget
+    let max = 0; const t = S.q.toLowerCase().replace(/,/g, '').replace(/(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|l|crores?|cr)\b/g, (m, n, u) => { max = n * (/^c/.test(u) ? 1e7 : 1e5); return ' '; });
+    return { max, words: norm(t).split(/\s+/).filter(w => w && !STOP.includes(w)) };
+  }
   function hit(p, skip) {
     if (S.q) {
-      const h = hay(p), words = norm(S.q).split(/\s+/).filter(w => w && !['in', 'at', 'near', 'the', 'for', 'sale', 'of', 'a', 'to', 'buy', 's'].includes(w));
+      const h = ' ' + hay(p) + ' ', { max, words } = asked();
+      if (max && least(p) > max) return false;
       if (!words.includes('pool') && words.some(w => /^(house|home)s?$/.test(w)) && p.type !== 'house') return false;
-      if (!words.every(w => h.includes(w) || (w.length > 3 && w.endsWith('s') && h.includes(w.slice(0, -1))))) return false; }
+      if (!words.every(w => (/^\d+$/.test(w) ? h.includes(' ' + w + ' ') : h.includes(w) || (w.length > 3 && w.endsWith('s') && h.includes(w.slice(0, -1)))))) return false;
+    }
     if (skip !== 'area' && S.area.length && !S.area.includes(p.area)) return false;
     if (skip !== 'near' && S.near.length && !S.near.some(n => p.near.includes(n))) return false;
     if (S.type && p.type !== S.type && !(S.type === 'plot' && p.type === 'acreage' && p.plots)) return false;
-    if (S.budget && !p.plots && p.cost > S.budget) return false;
+    if (S.budget && least(p) > S.budget) return false;
     if (S.size) { const z = p.size; if (!(S.size === 's' ? z < 3000 || p.plots : S.size === 'm' ? (z >= 3000 && z <= 6000) || p.plots : S.size === 'l' ? (z > 6000 && z <= 25000) || (p.plots && z > 25000) : z >= 43560)) return false; }
     return S.flag.every(f => p[f]);
   }
@@ -42,12 +51,12 @@ window.pageInit = function () {
   function controls() {
     const all = A.listings(), n = (k, id) => all.filter(p => hit(p, k) && (k === 'area' ? p.area === id : p.near.includes(id))).length;
     $('#f-body').innerHTML = `
-      <fieldset><legend>Area</legend>${A.AREAS.map(a => { const c = n('area', a.id); return `<label class="ck${c ? '' : ' off'}"><input type="checkbox" data-k="area" value="${a.id}"${S.area.includes(a.id) ? ' checked' : ''}><span></span>${esc(a.full)}<em>${c}</em></label>`; }).join('')}</fieldset>
+      <fieldset><legend>Area</legend><label class="ck"><input type="checkbox" data-k="flag" value="ns"${S.flag.includes('ns') ? ' checked' : ''}><span></span>Anywhere in New Shillong<em>${all.filter(p => p.ns).length}</em></label>${A.AREAS.map(a => { const c = n('area', a.id); return `<label class="ck${c ? '' : ' off'}"><input type="checkbox" data-k="area" value="${a.id}"${S.area.includes(a.id) ? ' checked' : ''}><span></span>${esc(a.full)}<em>${c}</em></label>`; }).join('')}</fieldset>
       <fieldset><legend>Close to</legend>${Object.entries(A.NEAR).map(([k, t]) => { const c = n('near', k); return `<label class="ck${c ? '' : ' off'}"><input type="checkbox" data-k="near" value="${k}"${S.near.includes(k) ? ' checked' : ''}><span></span>${esc(t)}<em>${c}</em></label>`; }).join('')}</fieldset>
       <fieldset><legend>Type</legend><div class="chips">${[['', 'All']].concat(Object.entries(A.typeText)).map(([k, t]) => `<label class="chip"><input type="radio" name="ft" data-k="type" value="${k}"${S.type === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>
-      <fieldset><legend>Budget</legend><select class="inp" data-k="budget" aria-label="Budget">${opt(BUDGETS, S.budget)}</select><p class="ds soft">Land sold in plots stays in, because you choose the size.</p></fieldset>
+      <fieldset><legend>Budget</legend><select class="inp" data-k="budget" aria-label="Budget">${opt(BUDGETS, S.budget)}</select><p class="ds soft">Land sold in plots is checked against the smallest size you choose, or 2,500 sq ft.</p></fieldset>
       <fieldset><legend>Size</legend><select class="inp" data-k="size" aria-label="Size">${opt(SIZES, S.size)}</select></fieldset>
-      <fieldset><legend>More</legend>${Object.entries(FLAGS).map(([k, t]) => `<label class="ck"><input type="checkbox" data-k="flag" value="${k}"${S.flag.includes(k) ? ' checked' : ''}><span></span>${t}</label>`).join('')}</fieldset>`;
+      <fieldset><legend>More</legend>${Object.entries(FLAGS).filter(f => f[0] !== 'ns').map(([k, t]) => `<label class="ck"><input type="checkbox" data-k="flag" value="${k}"${S.flag.includes(k) ? ' checked' : ''}><span></span>${t}</label>`).join('')}</fieldset>`;
     $('#h-area').innerHTML = '<option value="">All areas</option>' + opt(A.AREAS.map(a => [a.id, esc(a.full)]), S.area.length === 1 ? S.area[0] : '');
     $('#h-type').innerHTML = '<option value="">Houses and land</option>' + opt(Object.entries(A.typeText), S.type);
     $('#h-budget').innerHTML = opt(BUDGETS, S.budget);
@@ -64,7 +73,7 @@ window.pageInit = function () {
   const eye = p => (p.views != null ? `<span class="vw" title="Instagram reel views, ${A.AS_OF}">${ico('eye')} ${nf.format(p.views)}<span class="sr"> Instagram views</span></span>` : `<span class="vw soft" title="Instagram does not show a public count for this reel">${ico('ig')} Reel</span>`);
   const card = (p, rank, i) => `<article class="pc${p.status !== 'available' ? ' gone' : ''}" data-flip-id="${p.id}">
       <div class="pc-im zoom"><button data-open="${p.id}" aria-label="Open ${esc(p.title)}"><img ${A.pic(p.pics[0], '(max-width:900px) 92vw, 23vw')} alt="${esc(p.title)}" ${i > 5 ? 'loading="lazy"' : ''} width="480" height="318"></button>
-        <div class="pc-b">${rank && rank <= 3 ? `<span class="bdg top">No. ${rank} most watched</span>` : ''}${status(p)}</div>
+        <div class="pc-b">${rank && rank <= 3 ? `<span class="bdg top">No. ${rank} most watched</span>` : ''}${status(p)}${p.render ? `<span class="bdg">Artist’s view</span>` : ''}</div>
         <button class="pc-h" data-save="${p.id}" aria-label="Save ${esc(p.title)}">${ico('heart')}</button></div>
       <div class="pc-t"><h3><button data-open="${p.id}">${esc(p.title)}</button></h3>${eye(p)}</div>
       <p class="pc-n">${esc(p.nearText)}</p>
@@ -92,7 +101,7 @@ window.pageInit = function () {
     if (reduced) return;
     if (flip) Flip.from(flip, { duration: 0.75, ease: 'avana', absolute: true, stagger: 0.012, onEnter: e => gsap.fromTo(e, { autoAlpha: 0, scale: 0.94 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: 'avana', clearProps: 'all' }), onComplete: () => ScrollTrigger.refresh() });
     else if (S.view === 'rank') { gsap.from('.rk', { autoAlpha: 0, y: 24, duration: 0.7, stagger: 0.04, ease: 'avana', clearProps: 'all' }); gsap.from('.rk-b i', { scaleX: 0, transformOrigin: '0 0', duration: 1.3, stagger: 0.05, ease: 'avana' }); }
-    else if (first) { const c = $$('.pc'); gsap.set(c, { autoAlpha: 0, y: 46 }); ScrollTrigger.batch(c, { start: 'top 96%', once: true, onEnter: b => gsap.to(b, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08, ease: 'avana', clearProps: 'all' }) }); }
+    else if (first) { const c = $$('.pc'); gsap.set(c, { opacity: 0, y: 46 }); ScrollTrigger.batch(c, { start: 'top 96%', onEnter: b => gsap.to(b, { opacity: 1, y: 0, duration: 1, stagger: 0.08, ease: 'avana', clearProps: 'all' }) }); }
     else gsap.from('.pc', { autoAlpha: 0, y: 30, duration: 0.7, stagger: 0.03, ease: 'avana', clearProps: 'all' });
     first = false;
   }
@@ -118,10 +127,10 @@ window.pageInit = function () {
 
   /* search suggestions: areas, places and landmarks */
   const sug = $('#sug'); let si = -1;
-  const words = [...new Set(A.AREAS.map(a => a.full).concat(A.listings().map(p => p.place), ['New Secretariat', 'IIM Shillong', 'Mawkhanu football stadium', 'Nazareth Hospital', 'Windermere Hospital', 'Umroi Airport', 'ICFAI University', 'Martin Luther University', 'BDW School']))];
+  const words = [...new Set(A.AREAS.map(a => a.full).concat(A.listings().map(p => p.place), ['New Shillong', 'New Secretariat', 'IIM Shillong', 'Mawkhanu football stadium', 'Nazareth Hospital', 'Windermere Hospital', 'Umroi Airport', 'ICFAI University', 'Martin Luther University', 'BDW School']))];
   const hideSug = () => { sug.hidden = true; si = -1; $('#q').setAttribute('aria-expanded', 'false'); };
   function showSug() {
-    const q = norm($('#q').value).trim(), l = words.filter(w => (q ? norm(w).includes(q) : A.AREAS.some(a => a.full === w))).slice(0, 7);
+    const q = norm($('#q').value).trim(), l = words.filter(w => (q ? norm(w).includes(q) : w === 'New Shillong' || A.AREAS.some(a => a.full === w))).slice(0, 9);
     if (!l.length) return hideSug();
     sug.innerHTML = l.map((w, i) => `<li role="option" id="sg${i}" data-w="${esc(w)}">${ico('pin')} ${esc(w)}</li>`).join(''); sug.hidden = false; si = -1; $('#q').setAttribute('aria-expanded', 'true');
   }
@@ -139,7 +148,7 @@ window.pageInit = function () {
   $('#f-open').addEventListener('click', () => U.openPanel('filters')); $('#f-go').addEventListener('click', () => U.closePanel($('#filters')));
 
   /* hero */
-  if (!reduced) {
+  if (!reduced && !U.html.classList.contains('done')) {
     const em = new SplitText('.lh h1 i', { type: 'chars' });
     const tl = gsap.timeline({ paused: true, onComplete: () => em.revert() }).from('.lh h1 .w>span', { yPercent: 130, duration: 1.2, stagger: 0.1, ease: 'avana' }, 0).from(em.chars, { yPercent: 40, autoAlpha: 0, filter: 'blur(5px)', duration: 1.2, stagger: 0.07, ease: 'avana' }, 0.35).from('.hs>*', { autoAlpha: 0, y: 40, duration: 1.1, stagger: 0.08, ease: 'avana', clearProps: 'all' }, 0.4);
     U.ready.then(() => tl.play());
